@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>手勢相簿 · Gesture Gallery</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script type="module" src="{{ url_for('static', filename='gallery.mjs') }}"></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="shell topbar-inner">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">✳</span>
+                <span>GESTURE <strong>GALLERY</strong></span>
+            </div>
+            <span class="privacy"><span class="dot"></span> 影像僅在此裝置處理</span>
+        </div>
+    </header>
+
+    <main class="shell">
+        <div class="page-heading">
+            <h1>手勢相簿<span>.</span></h1>
+            <p>揮動手掌或使用按鈕，瀏覽相簿中的風景。</p>
+        </div>
+
+        <div class="workspace">
+            <section class="panel camera-panel" aria-labelledby="camera-heading">
+                <div class="panel-heading">
+                    <h2 id="camera-heading"><span class="camera-icon" aria-hidden="true"></span> 攝影機</h2>
+                    <span class="status" id="camera-status" role="status"><span class="dot"></span> <span id="camera-state">未啟用</span></span>
+                </div>
+
+                <div class="detection-options mode-options" role="group" aria-label="偵測模式">
+                    <button type="button" data-mode="gesture" aria-pressed="true" aria-controls="gesture-guide">手勢偵測</button>
+                    <button type="button" data-mode="expression" aria-pressed="false" aria-controls="expression-panel">表情偵測</button>
+                </div>
+
+                <div class="camera-view" id="camera-view">
+                    <video id="camera" autoplay muted playsinline aria-label="鏡像攝影機畫面"></video>
+                    <canvas id="detection-overlay" aria-hidden="true"></canvas>
+                    <div class="viewfinder" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                    <div class="camera-placeholder" id="camera-placeholder">
+                        <span class="camera-glyph" aria-hidden="true"><span class="camera-icon"></span></span>
+                        <p>攝影機尚未啟用</p>
+                    </div>
+                </div>
+
+                <button type="button" class="camera-toggle" id="camera-toggle" aria-controls="camera-view"><span class="camera-icon" aria-hidden="true"></span> <span id="camera-toggle-label">啟用攝影機</span></button>
+                <p class="camera-message" id="camera-message" role="status">使用單手操作，以鏡像畫面中的方向為準。</p>
+
+                <div class="gesture-guide" id="gesture-guide">
+                    <h3>手勢指南</h3>
+                    <ul>
+                        <li data-gesture="previous"><span class="guide-icon" aria-hidden="true">←</span><span>手掌向左移<strong>上一張</strong></span></li>
+                        <li data-gesture="next"><span class="guide-icon" aria-hidden="true">→</span><span>手掌向右移<strong>下一張</strong></span></li>
+                        <li data-gesture="first"><span class="guide-icon finger" aria-hidden="true">☝&#xfe0e;</span><span>伸出食指<strong>第一張</strong></span></li>
+                        <li data-gesture="last"><span class="guide-icon finger" aria-hidden="true">↟</span><span>伸出小指<strong>最後一張</strong></span></li>
+                        <li data-gesture="flip"><span class="guide-icon" aria-hidden="true">⇄</span><span>手心與手背互轉<strong>左右翻轉目前圖片</strong></span></li>
+                    </ul>
+                </div>
+
+                <div class="expression-panel" id="expression-panel" hidden>
+                    <h3 id="expression-heading">偵測表情</h3>
+                    <div class="detection-options expression-options" role="group" aria-labelledby="expression-heading">
+                        <button type="button" data-expression="all" aria-pressed="true">全部</button>
+                        <button type="button" data-expression="happy" aria-pressed="false">開心</button>
+                        <button type="button" data-expression="sad" aria-pressed="false">難過</button>
+                        <button type="button" data-expression="angry" aria-pressed="false">生氣</button>
+                    </div>
+                    <p class="expression-hint">難過時將兩側嘴角往下拉。生氣時皺眉或稍微瞇起雙眼，維持約半秒。</p>
+                    <div class="expression-feedback">
+                        <span>偵測結果</span>
+                        <p id="expression-result" role="status" aria-atomic="true">啟用攝影機後顯示結果</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel gallery-panel" aria-labelledby="gallery-heading">
+                <div class="panel-heading">
+                    <h2 id="gallery-heading"><span class="photo-icon" aria-hidden="true"></span> 圖片展示</h2>
+                    <span class="counter" id="photo-counter">01 <span>/</span> {{ '%02d' | format(photos | length) }}</span>
+                </div>
+
+                <figure class="photo">
+                    <img id="featured-photo" src="{{ photos[0].url }}" alt="{{ photos[0].alt }}">
+                    <figcaption aria-live="polite" aria-atomic="true">
+                        <span id="photo-location">{{ photos[0].location }}</span>
+                        <h3 id="photo-title">{{ photos[0].title }}</h3>
+                    </figcaption>
+                </figure>
+
+                <div class="controls" role="group" aria-label="圖片播放控制">
+                    <button type="button" data-action="first" disabled><span aria-hidden="true">⇤</span>第一張</button>
+                    <button type="button" data-action="previous" disabled><span aria-hidden="true">←</span>上一張</button>
+                    <button type="button" data-action="next">下一張<span aria-hidden="true">→</span></button>
+                    <button type="button" data-action="last">最後一張<span aria-hidden="true">⇥</span></button>
+                </div>
+
+                <div class="thumbnails" role="group" aria-label="相片縮圖">
+                    {% for photo in photos %}
+                    <button type="button" data-photo="{{ loop.index0 }}" aria-label="查看{{ photo.title }}"{% if loop.first %} aria-current="true"{% endif %}>
+                        <img src="{{ photo.url }}" alt="">
+                    </button>
+                    {% endfor %}
+                </div>
+                <noscript><p>請啟用 JavaScript 以使用相簿控制與手勢辨識。</p></noscript>
+            </section>
+        </div>
+    </main>
+
+    <script type="application/json" id="photo-data">{{ photos | tojson }}</script>
+</body>
+</html>
